@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // APP STATE
   let state = {
     currentDayIndex: 0,
+    unlockedDays: 1, // Track how many days are unlocked
     currentStep: 1,
     xp: 50,
     streak: 1,
@@ -13,7 +14,6 @@ document.addEventListener('DOMContentLoaded', () => {
     userName: "Learner"
   };
 
-  // INITIALIZE
   initApp();
 
   function initApp() {
@@ -60,16 +60,28 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('progress-text').textContent = `Step ${stepNum} of 5`;
   }
 
-  // ROADMAP SIDEBAR
+  // ROADMAP SIDEBAR (WITH UNLOCK LOGIC)
   function renderRoadmap() {
     const listContainer = document.getElementById('days-list');
     listContainer.innerHTML = '';
 
     lessonsData.forEach((lesson, index) => {
       const btn = document.createElement('button');
+      const isUnlocked = index < state.unlockedDays;
+
       btn.className = `day-btn ${index === state.currentDayIndex ? 'active' : ''}`;
-      btn.innerHTML = `<i class="fa-solid fa-calendar-day"></i> Day ${lesson.day}`;
+      btn.style.opacity = isUnlocked ? '1' : '0.5';
+      btn.style.cursor = isUnlocked ? 'pointer' : 'not-allowed';
+
+      btn.innerHTML = isUnlocked 
+        ? `<i class="fa-solid fa-calendar-day"></i> Day ${lesson.day}`
+        : `<i class="fa-solid fa-lock"></i> Day ${lesson.day} (Locked)`;
+
       btn.onclick = () => {
+        if (!isUnlocked) {
+          alert("Pehle पिछला Day (Day " + (index) + ") complete karein!");
+          return;
+        }
         state.currentDayIndex = index;
         document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
@@ -83,6 +95,9 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderLesson(index) {
     const lesson = lessonsData[index];
     document.getElementById('lesson-title').textContent = lesson.title;
+
+    // Reset Steps to Step 1
+    switchStep(1);
 
     // Step 1: Accordion
     const accordionContainer = document.getElementById('interactive-lecture-accordion');
@@ -100,25 +115,16 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       `;
       item.querySelector('.accordion-header').onclick = () => {
-        const body = item.querySelector('.accordion-body');
-        body.classList.toggle('hidden');
+        item.querySelector('.accordion-body').classList.toggle('hidden');
       };
       accordionContainer.appendChild(item);
     });
 
-    // Setup Next Step 1 Btn
     document.getElementById('btn-next-to-step2').onclick = () => switchStep(2);
 
-    // Step 2: Arrange Words
     setupStep2(lesson);
-
-    // Step 3: Voice Practice
     setupStep3(lesson);
-
-    // Step 4: Spelling Test
     setupStep4(lesson);
-
-    // Step 5: Interactive Quiz
     setupStep5(lesson);
   }
 
@@ -135,7 +141,6 @@ document.addEventListener('DOMContentLoaded', () => {
     feedback.textContent = '';
     nextBtn.classList.add('hidden');
 
-    // Shuffle Words
     const shuffled = [...lesson.step2Words].sort(() => Math.random() - 0.5);
 
     shuffled.forEach(word => {
@@ -159,7 +164,6 @@ document.addEventListener('DOMContentLoaded', () => {
         placed.onclick = () => {
           state.userSentence.splice(i, 1);
           renderDropZone();
-          // Restore chip
           Array.from(chipsContainer.children).forEach(c => {
             if (c.textContent === w && c.style.visibility === 'hidden') {
               c.style.visibility = 'visible';
@@ -241,7 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
     nextBtn.onclick = () => switchStep(4);
   }
 
-  // STEP 4: SPELLING TEST (CLEAN DYNAMIC PROMPT FIX)
+  // STEP 4: SPELLING TEST (STRICT 100% CORRECT RETRY FIX)
   function setupStep4(lesson) {
     state.spellingIndex = 0;
     state.spellingCorrectCount = 0;
@@ -260,7 +264,6 @@ document.addEventListener('DOMContentLoaded', () => {
     feedback.textContent = '';
     nextBtn.classList.add('hidden');
 
-    // FIX: Clean Dynamic Question Prompt (Bina target word leak kiye)
     container.innerHTML = `
       <h3 class="quiz-question-title">Select the correct spelling:</h3>
       <div class="spelling-options-list"></div>
@@ -274,7 +277,6 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.textContent = optText;
 
       btn.onclick = () => {
-        // Disable all buttons
         Array.from(optionsList.children).forEach(b => b.disabled = true);
 
         if (optIdx === currentQ.correctIndex) {
@@ -289,17 +291,28 @@ document.addEventListener('DOMContentLoaded', () => {
           feedback.textContent = 'Incorrect!';
         }
 
+        nextBtn.classList.remove('hidden');
+
         if (state.spellingIndex < spellings.length - 1) {
-          nextBtn.classList.remove('hidden');
           nextBtn.textContent = 'Next Word';
           nextBtn.onclick = () => {
             state.spellingIndex++;
             renderSpellingQuestion(lesson);
           };
         } else {
-          nextBtn.classList.remove('hidden');
-          nextBtn.textContent = 'Continue to Step 5';
-          nextBtn.onclick = () => switchStep(5);
+          // LAST QUESTION CHECK
+          const total = spellings.length;
+          if (state.spellingCorrectCount === total) {
+            // ALL 100% CORRECT -> UNLOCK STEP 5
+            nextBtn.textContent = 'Continue to Step 5 (Quiz) ';
+            nextBtn.onclick = () => switchStep(5);
+          } else {
+            // NOT 100% -> MUST RETRY
+            feedback.style.color = '#f59e0b';
+            feedback.textContent = `You got ${state.spellingCorrectCount}/${total} correct. You must get ALL correct to proceed!`;
+            nextBtn.textContent = 'Try Spelling Test Again ';
+            nextBtn.onclick = () => setupStep4(lesson);
+          }
         }
       };
 
@@ -371,7 +384,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // POP-UP MODAL FIX (LOGIC CORRECTED)
+  // POP-UP RESULT MODAL & UNLOCK NEXT DAY LOGIC
   function showQuizResultsModal(lesson) {
     const modal = document.getElementById('quiz-result-modal');
     const popupTitle = document.getElementById('popup-title');
@@ -389,28 +402,25 @@ document.addEventListener('DOMContentLoaded', () => {
     wrongCountEl.textContent = wrong;
     modal.classList.remove('hidden');
 
-    // LOGIC FIX: Conceptual Test Prompt Only Shows On 100% Success!
     if (correct === total) {
       popupTitle.textContent = "🎉 Congratulations! You Completed Today's Task!";
       popupTitle.style.color = "#10b981";
       msgText.textContent = "Outstanding performance! You passed all questions accurately.";
       
-      // Show Conceptual Prompt
       conceptualPrompt.classList.remove('hidden');
       retryBtn.classList.add('hidden');
 
-      // Trigger Celebration Confetti
       if (typeof confetti === 'function') {
         confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
       }
 
       addXP(50);
+      unlockNextDay();
     } else {
       popupTitle.textContent = "Keep Practicing!";
       popupTitle.style.color = "#f59e0b";
       msgText.textContent = "You missed some questions. Give it another try to unlock today's completion badge!";
       
-      // HIDE Conceptual Prompt if failed
       conceptualPrompt.classList.add('hidden');
       retryBtn.classList.remove('hidden');
 
@@ -420,7 +430,6 @@ document.addEventListener('DOMContentLoaded', () => {
       };
     }
 
-    // Modal Accept/Decline Handlers
     document.getElementById('btn-accept-conceptual').onclick = () => {
       modal.classList.add('hidden');
       openConceptualTestModal(lesson);
@@ -428,8 +437,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btn-decline-conceptual').onclick = () => {
       modal.classList.add('hidden');
-      alert("Lesson Completed! Great job today.");
+      finishDayAndAskSwitch();
     };
+  }
+
+  function unlockNextDay() {
+    if (state.unlockedDays <= state.currentDayIndex + 1 && state.unlockedDays < lessonsData.length) {
+      state.unlockedDays = state.currentDayIndex + 2;
+      renderRoadmap();
+    }
+  }
+
+  function finishDayAndAskSwitch() {
+    const nextDayNum = state.currentDayIndex + 2;
+    if (nextDayNum <= lessonsData.length) {
+      if (confirm(`Day ${state.currentDayIndex + 1} completed! Would you like to move to Day ${nextDayNum} now?`)) {
+        state.currentDayIndex++;
+        renderRoadmap();
+        renderLesson(state.currentDayIndex);
+      }
+    } else {
+      alert("Great job! You have completed all available days!");
+    }
   }
 
   // 5-MARK CONCEPTUAL TEST MODAL
@@ -483,6 +512,7 @@ document.addEventListener('DOMContentLoaded', () => {
       modal.classList.add('hidden');
       alert(`Conceptual Challenge Test Result: You scored ${score} out of 5!`);
       addXP(score * 10);
+      finishDayAndAskSwitch();
     };
   }
 
@@ -536,7 +566,6 @@ document.addEventListener('DOMContentLoaded', () => {
             wordTitle.textContent = entry.word;
             wordPhonetic.textContent = entry.phonetic || (entry.phonetics[0] ? entry.phonetics[0].text : '');
 
-            // Pronunciation Audio
             const audioSrc = entry.phonetics.find(p => p.audio)?.audio;
             if (audioSrc) {
               audioBtn.classList.remove('hidden');
@@ -545,7 +574,6 @@ document.addEventListener('DOMContentLoaded', () => {
               audioBtn.classList.add('hidden');
             }
 
-            // Meanings
             meaningsBox.innerHTML = '';
             entry.meanings.forEach(m => {
               const mDiv = document.createElement('div');
@@ -574,7 +602,6 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  // UTILS
   function addXP(amount) {
     state.xp += amount;
     document.getElementById('user-xp').textContent = state.xp;
