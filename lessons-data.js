@@ -54,7 +54,7 @@ const lessonsData = [
     step2Correct: "She reads a book every night",
     step3Target: "He reads books daily.",
     
-    // STEP 4 SPELLING QUIZ (Clean Dynamic Prompt)
+    // STEP 4 SPELLING QUIZ
     step4Spelling: [
       {
         options: ["Recieve", "Receeve", "Receive", "Recive"],
@@ -164,6 +164,47 @@ const lessonsData = [
         ],
         correctIndex: 1
       }
+    ]
+  },
+  {
+    day: 2,
+    title: "Day 2: Present Continuous Tense & Action Verbs",
+    accordionModules: [
+      {
+        title: "1. Present Continuous Tense Rules",
+        content: `
+          <p>Present Continuous un kaam ke liye use hota hai jo is waqt (right now) ho rahe hon.</p>
+          <ul>
+            <li><strong>Formula:</strong> Subject + is / am / are + Verb(ing) + Object.</li>
+            <li><strong>He / She / It:</strong> Use <strong>is</strong></li>
+            <li><strong>I:</strong> Use <strong>am</strong></li>
+            <li><strong>You / We / They:</strong> Use <strong>are</strong></li>
+          </ul>
+        `
+      }
+    ],
+    step2Words: ["They", "are", "playing", "football", "in", "the", "park"],
+    step2Correct: "They are playing football in the park",
+    step3Target: "She is studying for her English exam right now.",
+    step4Spelling: [
+      { options: ["Continuous", "Continuos", "Contineous", "Continouse"], correctIndex: 0 },
+      { options: ["Grammar", "Grammer", "Grammerr", "Grmmar"], correctIndex: 0 },
+      { options: ["Beginning", "Begining", "Begning", "Begininng"], correctIndex: 0 },
+      { options: ["Writing", "Writting", "Writeng", "Writinng"], correctIndex: 0 },
+      { options: ["Running", "Runing", "Runenng", "Runnning"], correctIndex: 0 }
+    ],
+    step5Quiz: [
+      { q: "Which sentence is in Present Continuous Tense?", options: ["He plays tennis.", "He played tennis.", "He is playing tennis.", "He has played tennis."], correctIndex: 2 },
+      { q: "Fill in the blank: 'I _____ reading a book.'", options: ["is", "am", "are", "be"], correctIndex: 1 },
+      { q: "Fill in the blank: 'They _____ playing cricket.'", options: ["is", "am", "are", "was"], correctIndex: 2 },
+      { q: "What is the -ing form of 'Write'?", options: ["Writting", "Writing", "Writeing", "Writeng"], correctIndex: 1 }
+    ],
+    conceptualTest: [
+      { q: "Q1: Select the correct present continuous sentence:", options: ["She is write a letter.", "She is writing a letter.", "She writing a letter.", "She am writing a letter."], correctIndex: 1 },
+      { q: "Q2: Which auxiliary verb goes with 'We'?", options: ["is", "am", "are", "does"], correctIndex: 2 },
+      { q: "Q3: What action does Present Continuous describe?", options: ["Past habit", "Action happening right now", "Universal truth", "Future wish"], correctIndex: 1 },
+      { q: "Q4: Negative form of 'He is sleeping':", options: ["He not sleeping.", "He is not sleeping.", "He does not sleeping.", "He no sleeping."], correctIndex: 1 },
+      { q: "Q5: Correct question form:", options: ["Are you coming?", "Is you coming?", "Do you coming?", "Am you coming?"], correctIndex: 0 }
     ]
   }
 ];
